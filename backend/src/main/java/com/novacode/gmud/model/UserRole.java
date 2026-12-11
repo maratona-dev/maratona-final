@@ -40,7 +40,7 @@ public class UserRole {
     public void setUser(AppUser user) { this.user = user; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
-
+    
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

@@ -132,7 +132,8 @@ public class AppUser {
     public void setRoles(List<UserRole> roles) { this.roles = roles; }
     public List<UserUnidadeNegocio> getUnidadesNegocio() { return unidadesNegocio; }
     public void setUnidadesNegocio(List<UserUnidadeNegocio> unidadesNegocio) { this.unidadesNegocio = unidadesNegocio; }
-
+    public boolean isEnabled() { return enabled; }
+    
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

@@ -87,10 +87,10 @@ SELECT
     TRUE
 FROM (
     VALUES
-        ('1', 'EQ-BLU-CORE', 'Engenharia & Produto Blumenau', 'Squads de produto, pagamentos e plataformas em Blumenau', '2026-12-10'),
-        ('1', 'EQ-BLU-QA-SUP', 'Qualidade & Suporte Blumenau', 'Times de QA, testes e atendimento operacional em Blumenau', '2026-12-10'),
-        ('2', 'EQ-SP-PLAT', 'Engenharia & Operações São Paulo', 'Squads de plataforma e atendimento da unidade de São Paulo', '2026-12-10')
-) AS v(cod_ug, codigo, nome, descricao, ref_data)
+        ('1', 'EQ-BLU-CORE', 'Engenharia & Produto Blumenau', 'Squads de produto, pagamentos e plataformas em Blumenau'),
+        ('1', 'EQ-BLU-QA-SUP', 'Qualidade & Suporte Blumenau', 'Times de QA, testes e atendimento operacional em Blumenau'),
+        ('2', 'EQ-SP-PLAT', 'Engenharia & Operações São Paulo', 'Squads de plataforma e atendimento da unidade de São Paulo')
+) AS v(cod_ug, codigo, nome, descricao)
 JOIN unidade_negocio un ON un.codigo = v.cod_ug
 ON CONFLICT (unidade_negocio_id, codigo) DO NOTHING;
 
@@ -370,7 +370,7 @@ SELECT
     v.sistema,
     v.descricao,
     TRUE,
-    TIMESTAMPTZ '2026-12-10 18:30:00-03'
+    v.sync_em::timestamptz
 FROM (
     VALUES
         ('1', 'EQ-BLU-CORE', 'GitHub - Repositórios Core & Billing', 'CODE_REPOSITORY', 'GITHUB', 'Commits, PRs e status de builds das equipes de engenharia', '2026-12-10 18:30:00-03'),
@@ -379,7 +379,7 @@ FROM (
         ('2', 'EQ-SP-PLAT', 'GitHub - UG São Paulo', 'CODE_REPOSITORY', 'GITHUB', 'Pull requests e releases da unidade de São Paulo', '2026-12-10 18:20:00-03')
 ) AS v(cod_ug, cod_eq, nome, tipo, sistema, descricao, sync_em)
 JOIN unidade_negocio un ON un.codigo = v.cod_ug
-LEFT JOIN equipe eq ON eq.codigo = v.cod_eq
+LEFT JOIN equipe eq ON eq.codigo = v.cod_eq AND eq.unidade_negocio_id = un.id
 WHERE NOT EXISTS (
     SELECT 1 FROM integracao i WHERE i.nome = v.nome
 );
@@ -548,7 +548,7 @@ SELECT
     t.wbs,
     'EXT-' || t.codigo,
     t.titulo,
-    'Entrega sincronizada via ' || integ.sistema || ' (' || t.codigo || ').',
+    'Entrega sincronizada via ' || COALESCE(integ.sistema, 'MANUAL') || ' (' || t.codigo || ').',
     CASE
         WHEN t.bloqueada THEN 'BLOQUEADA'
         WHEN t.pct_concluido = 100 THEN 'CONCLUIDA'
@@ -916,8 +916,8 @@ JOIN app_user u ON u.full_name = i.colab_nome
 JOIN timesheet ts ON ts.user_id = u.id AND ts.periodo_inicio = DATE '2026-12-01' AND ts.periodo_fim = DATE '2026-12-31'
 JOIN unidade_negocio un ON un.codigo = i.cod_ug
 JOIN projeto proj ON proj.codigo = i.cod_proj AND proj.unidade_negocio_id = un.id
-LEFT JOIN alocacao_profissional ap ON ap.user_id = u.id AND ap.projeto_id = proj.id
-CROSS JOIN LATERAL (SELECT id FROM app_user WHERE username = 'rafael.almeida' LIMIT 1) gestor_aprov
+LEFT JOIN alocacao_profissional ap ON ap.user_id = u.id AND ap.projeto_id = proj.id AND ap.contrato_id = proj.contrato_id
+JOIN app_user gestor_aprov ON gestor_aprov.username = 'rafael.almeida'
 WHERE NOT EXISTS (
     SELECT 1
     FROM timesheet_item ti

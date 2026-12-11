@@ -42,7 +42,8 @@ public class Role {
     public void setDescription(String description) { this.description = description; }
     public Boolean getEnabled() { return enabled; }
     public void setEnabled(Boolean enabled) { this.enabled = enabled; }
-
+    public boolean isEnabled() { return enabled; }
+    
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

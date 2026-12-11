@@ -1,5 +1,21 @@
+
 @echo off
+setlocal
 cls
+
+net session >nul 2>&1
+
+if %errorlevel% neq 0 (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
+    exit /b
+)
+
+set "REG_FILE=%~dp0Configure-DevelopmentEnvironment.reg"
+
+if not exist "%REG_FILE%" goto error
+
+reg import "%REG_FILE%"
+if errorlevel 1 goto error
 
 set "NODE_HOME=C:\dev\node-v26.15.0-win-x64"
 set "JAVA_HOME=C:\dev\jdk-25.0.5.1"
@@ -11,9 +27,16 @@ set "NPM_CONFIG_USERCONFIG=%NPM_REPOSITORY%\.npmrc"
 set "PATH=%NODE_HOME%;%JAVA_HOME%\bin;%MAVEN_HOME%\bin;%NPM_REPOSITORY%\global;%PATH%"
 
 if not exist "%NPM_REPOSITORY%" mkdir "%NPM_REPOSITORY%"
+if errorlevel 1 goto error
+
 if not exist "%NPM_REPOSITORY%\cache" mkdir "%NPM_REPOSITORY%\cache"
+if errorlevel 1 goto error
+
 if not exist "%NPM_REPOSITORY%\global" mkdir "%NPM_REPOSITORY%\global"
+if errorlevel 1 goto error
+
 if not exist "%MAVEN_REPOSITORY%" mkdir "%MAVEN_REPOSITORY%"
+if errorlevel 1 goto error
 
 echo -------------------------------------------------------------------------------------------------------------------------
 echo JAVA
@@ -75,6 +98,9 @@ echo.
 echo -------------------------------------------------------------------------------------------------------------------------
 echo CONFIGURATION COMPLETED
 echo -------------------------------------------------------------------------------------------------------------------------
+
+where java
+where javac
 
 pause
 exit /b 0
