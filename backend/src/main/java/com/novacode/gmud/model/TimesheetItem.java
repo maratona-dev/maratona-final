@@ -115,7 +115,7 @@ public class TimesheetItem {
     @Column(name = "taxa_hora_aplicada", precision = 12, scale = 2)
     private BigDecimal taxaHoraAplicada;
 
-    @Column(name = "valor_billable", precision = 12, scale = 2, insertable = false, updatable = false)
+    @Column(name = "valor_billable", precision = 14, scale = 2, insertable = false, updatable = false)
     private BigDecimal valorBillable;
 
     @Column(name = "criado_em", nullable = false, updatable = false)
