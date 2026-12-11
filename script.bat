@@ -27,4 +27,45 @@ git commit -m "feat(ui-ux): add design system and color palette resources"
 git add pitch_deck/
 git commit -m "docs: add NOVACODE pitch deck and presentation documents"
 
+
+git add backend/src/main/java/com/novacode/gmud/model/
+git commit -m "feat(gmud): implement domain entities and business models"
+
+git add backend/src/main/java/com/novacode/gmud/repository/
+git commit -m "feat(gmud): implement Spring Data JPA repositories"
+
+
+git add backend/src/main/resources/db/migration/V1__create_schema.sql
+git commit -m "feat(database): create GMUD relational schema and constraints"
+
+
+git add backend/src/main/resources/db/migration/V2__insert_scenarios.sql
+git commit -m "feat(database): add initial roles permissions and seed data"
+
+
+git add backend/src/main/resources/application.properties
+git commit -m "chore(backend): configure GMUD application properties"
+
+
+#REM  git restore --staged .
+
+git add README.md
+git commit -m "docs(gmud): document project architecture and configuration"
+
+git add backend/src/main/java/com/novacode/gmud/dto/request/
+git commit -m "feat(gmud): add request DTOs for API input validation"
+
+git add backend/src/main/java/com/novacode/gmud/dto/response/
+git commit -m "feat(gmud): add response DTOs for API data transfer"
+
+git add backend/src/main/java/com/novacode/gmud/mapper/
+git commit -m "feat(gmud): implement entity and DTO mappers"
+
+git add backend/src/main/java/com/novacode/gmud/model/TimesheetItem.java
+git commit -m "fix(gmud): update timesheet item domain model"
+
+git add script.bat
+git commit -m "chore: update project automation script"
+
+
 git push origin -u main --force
