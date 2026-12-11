@@ -1,10 +1,10 @@
-BEGIN;
 INSERT INTO role (role_name, description, enabled)
 VALUES
     ('ROLE_USER', 'Usuario padrao da operacao (dev, QA, tester, suporte)', TRUE),
     ('ROLE_GESTOR', 'Gestor de unidade de negocio, projetos e aprovacao de timesheets', TRUE),
     ('ROLE_ADMIN', 'Administrador global do sistema GMUD', TRUE)
 ON CONFLICT (role_name) DO NOTHING;
+
 INSERT INTO permissao (codigo, descricao, enabled)
 VALUES
     ('PROJETO_LER', 'Visualizar projetos, epicos, sprints e tarefas', TRUE),
@@ -15,12 +15,14 @@ VALUES
     ('GOVERNANCA_EXECUTIVA', 'Gerenciar riscos, sobreposicoes de escopo e decisoes executivas', TRUE),
     ('ADMIN_GERIR', 'Gerenciar usuarios, roles, permissoes e unidades de negocio', TRUE)
 ON CONFLICT (codigo) DO NOTHING;
+
 INSERT INTO role_permissao (role_id, permissao_id)
 SELECT r.id, p.id
 FROM role r
 JOIN permissao p ON TRUE
 WHERE r.role_name = 'ROLE_ADMIN'
 ON CONFLICT (role_id, permissao_id) DO NOTHING;
+
 INSERT INTO role_permissao (role_id, permissao_id)
 SELECT r.id, p.id
 FROM role r
@@ -30,6 +32,7 @@ JOIN permissao p ON p.codigo IN (
 )
 WHERE r.role_name = 'ROLE_GESTOR'
 ON CONFLICT (role_id, permissao_id) DO NOTHING;
+
 INSERT INTO role_permissao (role_id, permissao_id)
 SELECT r.id, p.id
 FROM role r
@@ -38,6 +41,7 @@ JOIN permissao p ON p.codigo IN (
 )
 WHERE r.role_name = 'ROLE_USER'
 ON CONFLICT (role_id, permissao_id) DO NOTHING;
+
 INSERT INTO app_user (username, email, password, full_name, cargo_funcao, enabled)
 VALUES
     (
@@ -57,6 +61,7 @@ VALUES
         TRUE
     )
 ON CONFLICT (username) DO NOTHING;
+
 INSERT INTO user_role (user_id, role_id)
 SELECT u.id, r.id
 FROM app_user u
@@ -66,11 +71,13 @@ WHERE
     OR
     (u.username = 'user' AND r.role_name = 'ROLE_USER')
 ON CONFLICT (user_id, role_id) DO NOTHING;
+
 INSERT INTO unidade_negocio (codigo, nome, cidade_uf, centro_custo_padrao, descricao, ativo)
 VALUES
     ('1', 'Blumenau', 'Blumenau / SC', 'CC-1101', 'Unidade Gestora 1 — Gestor: Rafael Almeida', TRUE),
     ('2', 'São Paulo', 'São Paulo / SP', 'CC-2101', 'Unidade Gestora 2 — Gestor: Marcelo Vieira', TRUE)
 ON CONFLICT (codigo) DO NOTHING;
+
 INSERT INTO equipe (unidade_negocio_id, codigo, nome, descricao, ativo)
 SELECT
     un.id,
@@ -86,6 +93,7 @@ FROM (
 ) AS v(cod_ug, codigo, nome, descricao, ref_data)
 JOIN unidade_negocio un ON un.codigo = v.cod_ug
 ON CONFLICT (unidade_negocio_id, codigo) DO NOTHING;
+
 INSERT INTO app_user (
     username, email, password, full_name, cargo_funcao,
     capacidade_semanal_horas, taxa_hora_padrao, enabled
@@ -119,6 +127,7 @@ VALUES
     ('camila.duarte', 'camila.duarte@nexosoft.com.br', '$2a$10$r.onnlwQHsdFcNZSOu7ZYOvkc5i9o8MVlpiaU9U6MxCWyon0eXXzK', 'Camila Duarte', 'Analista de QA Pleno', 40.00, 115.00, TRUE),
     ('beatriz.santos', 'beatriz.santos@nexosoft.com.br', '$2a$10$r.onnlwQHsdFcNZSOu7ZYOvkc5i9o8MVlpiaU9U6MxCWyon0eXXzK', 'Beatriz Santos', 'Analista de Suporte N1', 40.00, 90.00, TRUE)
 ON CONFLICT (username) DO NOTHING;
+
 INSERT INTO user_role (user_id, role_id)
 SELECT u.id, r.id
 FROM app_user u
@@ -126,6 +135,7 @@ CROSS JOIN role r
 WHERE r.role_name = 'ROLE_USER'
   AND u.username NOT IN ('admin', 'user')
 ON CONFLICT (user_id, role_id) DO NOTHING;
+
 INSERT INTO user_role (user_id, role_id)
 SELECT u.id, r.id
 FROM app_user u
@@ -133,6 +143,7 @@ CROSS JOIN role r
 WHERE r.role_name = 'ROLE_GESTOR'
   AND u.username IN ('rafael.almeida', 'marcelo.vieira', 'mariana.ferreira', 'ana.souza')
 ON CONFLICT (user_id, role_id) DO NOTHING;
+
 WITH rel_gestor (colab, gestor) AS (
     VALUES
         ('Ana Silva', 'Rafael Almeida'),
@@ -157,12 +168,14 @@ FROM rel_gestor r
 JOIN app_user g ON g.full_name = r.gestor
 WHERE u.full_name = r.colab
   AND u.gestor_id IS DISTINCT FROM g.id;
+
 INSERT INTO user_unidade_negocio (user_id, unidade_negocio_id, gestor_unidade)
 SELECT u.id, un.id, TRUE
 FROM app_user u
 CROSS JOIN unidade_negocio un
 WHERE u.username = 'admin'
 ON CONFLICT (user_id, unidade_negocio_id) DO NOTHING;
+
 WITH vinculo_ug (full_name, cod_ug, is_gestor_ug) AS (
     VALUES
         ('Ana Silva', '1', FALSE),
@@ -199,6 +212,7 @@ FROM vinculo_ug v
 JOIN app_user u ON u.full_name = v.full_name
 JOIN unidade_negocio un ON un.codigo = v.cod_ug
 ON CONFLICT (user_id, unidade_negocio_id) DO NOTHING;
+
 WITH vinculo_eq (full_name, cod_eq) AS (
     VALUES
         ('Ana Silva', 'EQ-BLU-CORE'),
@@ -235,6 +249,7 @@ FROM vinculo_eq v
 JOIN equipe eq ON eq.codigo = v.cod_eq
 JOIN app_user u ON u.full_name = v.full_name
 ON CONFLICT (equipe_id, user_id) DO NOTHING;
+
 INSERT INTO cliente (codigo, nome, segmento, responsavel_conta_id, ativo)
 SELECT
     v.codigo,
@@ -258,6 +273,7 @@ FROM (
 ) AS v(codigo, nome, segmento, resp_nome)
 LEFT JOIN app_user u ON u.full_name = v.resp_nome
 ON CONFLICT (codigo) DO NOTHING;
+
 INSERT INTO contrato (
     cliente_id, codigo, nome, centro_custo, modelo_cobranca,
     data_inicio, data_fim, horas_contratadas, valor_hora,
@@ -287,6 +303,7 @@ FROM (
 ) AS v(cli_cod, codigo, nome, centro_custo, modelo_cobranca, data_inicio, data_fim, horas_contratadas, valor_hora, valor_total_orcado)
 JOIN cliente c ON c.codigo = v.cli_cod
 ON CONFLICT (codigo) DO NOTHING;
+
 INSERT INTO projeto (
     unidade_negocio_id, equipe_id, cliente_id, contrato_id, gestor_id,
     codigo, centro_custo, nome, objetivo_estrategico, status, prioridade,
@@ -341,6 +358,7 @@ LEFT JOIN cliente c ON c.nome = p.cli_nome
 LEFT JOIN contrato ctr ON ctr.codigo = p.cod_ctr
 LEFT JOIN app_user g ON g.full_name = p.gestor_nome
 ON CONFLICT (unidade_negocio_id, codigo) DO NOTHING;
+
 INSERT INTO integracao (
     unidade_negocio_id, equipe_id, nome, tipo, sistema, descricao, ativo, ultima_sincronizacao
 )
@@ -365,6 +383,7 @@ LEFT JOIN equipe eq ON eq.codigo = v.cod_eq
 WHERE NOT EXISTS (
     SELECT 1 FROM integracao i WHERE i.nome = v.nome
 );
+
 WITH alloc_seed (colab_nome, cod_ctr, cod_proj, valor_hora) AS (
     VALUES
         ('Ana Silva', 'CTR-BHZ-2026', 'PRJ-1101', 165.00),
@@ -406,6 +425,7 @@ WHERE NOT EXISTS (
       AND ap.contrato_id = ctr.id
       AND ap.projeto_id IS NOT DISTINCT FROM proj.id
 );
+
 INSERT INTO epico (projeto_id, codigo, nome, ativo)
 SELECT proj.id, e.codigo, e.nome, TRUE
 FROM (
@@ -427,6 +447,7 @@ FROM (
 ) AS e(codigo, nome)
 JOIN projeto proj ON proj.codigo = 'PRJ-1101'
 ON CONFLICT (projeto_id, codigo) DO NOTHING;
+
 INSERT INTO sprint (unidade_negocio_id, equipe_id, nome, objetivo, data_inicio, data_fim, capacidade_pontos, status)
 SELECT
     un.id,
@@ -446,6 +467,7 @@ FROM (
 JOIN unidade_negocio un ON un.codigo = '1'
 LEFT JOIN equipe eq ON eq.codigo = 'EQ-BLU-CORE' AND eq.unidade_negocio_id = un.id
 ON CONFLICT (unidade_negocio_id, nome) DO NOTHING;
+
 INSERT INTO kanban_board (unidade_negocio_id, equipe_id, projeto_id, codigo, nome, tipo, ativo)
 SELECT
     un.id,
@@ -466,6 +488,7 @@ JOIN unidade_negocio un ON un.codigo = '1'
 LEFT JOIN equipe eq ON eq.codigo = b.cod_eq AND eq.unidade_negocio_id = un.id
 JOIN projeto proj ON proj.codigo = 'PRJ-1101' AND proj.unidade_negocio_id = un.id
 ON CONFLICT (codigo) DO NOTHING;
+
 INSERT INTO kanban_coluna (
     board_id, codigo, nome, categoria, tipo_coluna, posicao, limite_wip, descricao, ativo
 )
@@ -508,6 +531,7 @@ FROM (
 ) AS c(board_cod, col_id, col_nome, categoria, tipo_coluna, ordem, wip, descricao)
 JOIN kanban_board kb ON kb.codigo = c.board_cod
 ON CONFLICT (board_id, posicao) DO NOTHING;
+
 INSERT INTO tarefa (
     projeto_id, epico_id, sprint_id, integracao_id, codigo, wbs,
     identificador_externo, titulo, resumo_ia, status, tipo, prioridade,
@@ -600,6 +624,7 @@ LEFT JOIN integracao integ ON integ.nome = CASE
         ELSE 'Planilhas Operacionais - Capacidade & Entregas'
       END
 ON CONFLICT (projeto_id, codigo) DO NOTHING;
+
 INSERT INTO registro_externo (
     integracao_id, tipo_registro, identificador_externo, tarefa_id, dados_originais
 )
@@ -625,6 +650,7 @@ JOIN integracao i ON i.id = t.integracao_id
 WHERE t.integracao_id IS NOT NULL
   AND t.identificador_externo IS NOT NULL
 ON CONFLICT (integracao_id, tipo_registro, identificador_externo) DO NOTHING;
+
 WITH deps (cod_tarefa, cod_pred) AS (
     VALUES
         ('DEV-002', 'DEV-001'),
@@ -652,6 +678,7 @@ JOIN tarefa pred ON pred.codigo = d.cod_pred AND pred.projeto_id = proj.id
 WHERE t.projeto_id = proj.id
   AND t.codigo = d.cod_tarefa
   AND t.tarefa_predecessora_id IS DISTINCT FROM pred.id;
+
 WITH resp_map (cod_tarefa, resp_nome) AS (
     VALUES
         ('DEV-001', 'Carlos Lima'),
@@ -703,6 +730,7 @@ JOIN projeto proj ON proj.codigo = 'PRJ-1101'
 JOIN tarefa t ON t.codigo = r.cod_tarefa AND t.projeto_id = proj.id
 JOIN app_user u ON u.full_name = r.resp_nome
 ON CONFLICT (tarefa_id, user_id, papel_tarefa) DO NOTHING;
+
 WITH qa_map (cod_tarefa, qa_nome) AS (
     VALUES
         ('DEV-001', 'Mariana Costa'),
@@ -724,6 +752,7 @@ JOIN projeto proj ON proj.codigo = 'PRJ-1101'
 JOIN tarefa t ON t.codigo = r.cod_tarefa AND t.projeto_id = proj.id
 JOIN app_user u ON u.full_name = r.qa_nome
 ON CONFLICT (tarefa_id, user_id, papel_tarefa) DO NOTHING;
+
 WITH card_map (cod_tarefa, board_cod, col_nome, pos) AS (
     VALUES
         ('DEV-001', 'BRD-DEV', 'Concluído', 1),
@@ -776,6 +805,7 @@ JOIN tarefa t ON t.codigo = cm.cod_tarefa AND t.projeto_id = proj.id
 JOIN kanban_board kb ON kb.codigo = cm.board_cod
 JOIN kanban_coluna kc ON kc.board_id = kb.id AND kc.nome = cm.col_nome
 ON CONFLICT (board_id, tarefa_id) DO NOTHING;
+
 INSERT INTO kanban_card_historico (card_id, coluna_origem_id, coluna_destino_id, usuario_id, tempo_na_coluna_minutos)
 SELECT kc.id, NULL, kc.coluna_id, u.id, 0
 FROM kanban_card kc
@@ -783,12 +813,14 @@ JOIN app_user u ON u.username = 'admin'
 WHERE NOT EXISTS (
     SELECT 1 FROM kanban_card_historico h WHERE h.card_id = kc.id
 );
-INSERT INTO timesheet (user_id, periodo_inicio, periodo_fim, status)
+
+INSERT INTO timesheet (user_id, periodo_inicio, periodo_fim, status, submetido_em)
 SELECT DISTINCT
     u.id,
     DATE '2026-12-01',
     DATE '2026-12-31',
-    'SUBMITTED'
+    'SUBMITTED',
+    TIMESTAMPTZ '2026-12-10 18:00:00-03'
 FROM app_user u
 WHERE u.full_name IN (
     'Ana Silva', 'Bruno Costa', 'Lucas Pereira', 'Gabriel Oliveira',
@@ -796,6 +828,7 @@ WHERE u.full_name IN (
     'Felipe Ramos', 'Camila Duarte', 'Beatriz Santos', 'Marcelo Vieira'
 )
 ON CONFLICT (user_id, periodo_inicio, periodo_fim) DO NOTHING;
+
 INSERT INTO timesheet_item (
     timesheet_id, projeto_id, contrato_id, alocacao_id, unidade_negocio_id,
     data_trabalho, hora_inicio, hora_fim, pausa_minutos,
@@ -828,16 +861,17 @@ SELECT
     i.pago,
     CASE
         WHEN i.pago = TRUE THEN TRUE
+        WHEN i.faturavel = FALSE THEN FALSE
         WHEN i.descricao ILIKE '%Pendente de aprovação%' OR i.descricao ILIKE '%Aguardando pagamento%' THEN FALSE
         ELSE TRUE
     END,
     CASE
-        WHEN i.pago = TRUE OR NOT (i.descricao ILIKE '%Pendente de aprovação%' OR i.descricao ILIKE '%Aguardando pagamento%')
+        WHEN i.pago = TRUE OR (i.faturavel = TRUE AND NOT (i.descricao ILIKE '%Pendente de aprovação%' OR i.descricao ILIKE '%Aguardando pagamento%'))
             THEN gestor_aprov.id
         ELSE NULL
     END,
     CASE
-        WHEN i.pago = TRUE OR NOT (i.descricao ILIKE '%Pendente de aprovação%' OR i.descricao ILIKE '%Aguardando pagamento%')
+        WHEN i.pago = TRUE OR (i.faturavel = TRUE AND NOT (i.descricao ILIKE '%Pendente de aprovação%' OR i.descricao ILIKE '%Aguardando pagamento%'))
             THEN TIMESTAMPTZ '2026-12-06 10:00:00-03'
         ELSE NULL
     END,
@@ -858,7 +892,7 @@ FROM (
         ('Carla Mendes', 'PRJ-1201', '1', DATE '2026-12-03', TIME '09:00', TIME '19:00', 60, 'TESTING', 'Automação Cypress do fluxo de compra e homologação estendida com o cliente. Dia com 9h: 1h extra.', 540, 480, 60, TRUE, TRUE, 120.00),
         ('Ana Silva', 'PRJ-1101', '1', DATE '2026-12-04', TIME '09:00', TIME '18:00', 60, 'DEVELOPMENT', 'Início da tela de cartões: listagem, bloqueio/desbloqueio e limite.', 480, 480, 0, TRUE, TRUE, 165.00),
         ('Bruno Costa', 'PRJ-1102', '1', DATE '2026-12-04', TIME '09:00', TIME '17:00', 60, 'DEVELOPMENT', 'Rotina de conciliação de pagamentos e relatório de divergências. Saída 1h mais cedo.', 420, 420, 0, TRUE, TRUE, 130.00),
-        ('Gabriel Oliveira', 'PRJ-9001', '1', DATE '2026-12-04', TIME '09:00', TIME '13:00', 0, 'TRAINING', 'Estudo dirigido de React e acessibilidade (capacitação interna). Hora não billable.', 240, 240, 0, FALSE, TRUE, 85.00),
+        ('Gabriel Oliveira', 'PRJ-9001', '1', DATE '2026-12-04', TIME '09:00', TIME '13:00', 0, 'TRAINING', 'Estudo dirigido de React e acessibilidade (capacitação interna). Hora não billable.', 240, 240, 0, FALSE, FALSE, 85.00),
         ('Lucas Pereira', 'PRJ-1302', '1', DATE '2026-12-04', TIME '09:00', TIME '19:00', 60, 'DEVELOPMENT', 'Relatório de inventário e ajustes de performance SQL (índices). Dia com 9h: 1h extra. Aguardando pagamento.', 540, 480, 60, TRUE, FALSE, 165.00),
         ('Juliana Rocha', 'PRJ-1202', '1', DATE '2026-12-05', TIME '08:00', TIME '12:00', 0, 'SUPPORT', 'Plantão de sábado: monitoramento do e-commerce e fila de chamados N2.', 240, 240, 0, TRUE, TRUE, 95.00),
         ('Ana Silva', 'PRJ-1101', '1', DATE '2026-12-07', TIME '09:00', TIME '18:00', 60, 'PLANNING', 'Daily, refinamento do backlog com o cliente e continuidade da tela de cartões. Pendente de aprovação/pagamento.', 480, 480, 0, TRUE, FALSE, 165.00),
@@ -893,6 +927,7 @@ WHERE NOT EXISTS (
       AND ti.hora_inicio = i.hr_ini
       AND ti.atividade = i.atividade
 );
+
 INSERT INTO anexo (
     tarefa_id, kanban_card_id, timesheet_item_id, enviado_por,
     categoria, nome_arquivo, url_armazenamento, mime_type, tamanho_bytes, descricao
@@ -916,6 +951,7 @@ WHERE t.codigo = 'TST-004'
   AND NOT EXISTS (
       SELECT 1 FROM anexo a WHERE a.nome_arquivo = 'evidencia-homologacao-checkout.png'
   );
+
 INSERT INTO anexo (
     tarefa_id, kanban_card_id, timesheet_item_id, enviado_por,
     categoria, nome_arquivo, url_armazenamento, mime_type, tamanho_bytes, descricao
@@ -941,6 +977,7 @@ WHERE ti.data_trabalho = DATE '2026-12-01'
       SELECT 1 FROM anexo a WHERE a.nome_arquivo = 'comprovante-pagamento-ana-2026-12-01.pdf'
   )
 LIMIT 1;
+
 INSERT INTO sobreposicao_escopo (
     projeto_origem_id, projeto_destino_id, similaridade_pct,
     entregaveis_compartilhados, horas_economizadas_estimadas, analise_ia, status
@@ -962,6 +999,7 @@ WHERE p_orig.codigo = 'PRJ-1101'
       WHERE s.projeto_origem_id = p_orig.id
         AND s.projeto_destino_id = p_dest.id
   );
+
 INSERT INTO sobreposicao_escopo (
     projeto_origem_id, projeto_destino_id, similaridade_pct,
     entregaveis_compartilhados, horas_economizadas_estimadas, analise_ia, status
@@ -983,6 +1021,7 @@ WHERE p_orig.codigo = 'PRJ-1201'
       WHERE s.projeto_origem_id = p_orig.id
         AND s.projeto_destino_id = p_dest.id
   );
+
 INSERT INTO risco_projeto (
     projeto_id, titulo, impacto, causa_raiz, descricao_causa,
     acao_sugerida, severidade, dias_parado, status
@@ -1007,29 +1046,25 @@ JOIN projeto p ON p.codigo = v.cod_proj
 WHERE NOT EXISTS (
     SELECT 1 FROM risco_projeto r WHERE r.projeto_id = p.id AND r.titulo = v.titulo
 );
+
 INSERT INTO decisao_executiva (
     unidade_negocio_id, projeto_id, sobreposicao_id, risco_id,
     decidido_por, tipo_decisao, titulo, justificativa, unidades_notificadas
 )
 SELECT
-    un.id,
+    NULL,
     p.id,
-    s.id,
-    r.id,
+    NULL,
+    NULL,
     u.id,
     'CONSOLIDAR_ESCOPO',
     'Unificar componentes de cobrança e priorizar desbloqueio do checkout',
     'Decisão registrada no radar executivo para reduzir sobreposição de esforço e atacar riscos de maior impacto.',
     TRUE
-FROM unidade_negocio un
-JOIN projeto p ON p.codigo = 'PRJ-1101'
-LEFT JOIN sobreposicao_escopo s ON s.projeto_origem_id = p.id
-LEFT JOIN risco_projeto r ON r.projeto_id = p.id
+FROM projeto p
 JOIN app_user u ON u.username = 'admin'
-WHERE un.codigo = '1'
+WHERE p.codigo = 'PRJ-1101'
   AND NOT EXISTS (
       SELECT 1 FROM decisao_executiva d WHERE d.titulo = 'Unificar componentes de cobrança e priorizar desbloqueio do checkout'
   )
 LIMIT 1;
-SELECT fn_recalcular_consumo_financeiro();
-COMMIT;
