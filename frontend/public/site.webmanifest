@@ -1,12 +1,6 @@
 {
-  "name": "SysProtect",
+  "name": "SysProtectReceitasMedicas",
   "short_name": "SysProtect",
-  "description": "Sistema de proteção e prevenção de fraudes em receitas médicas.",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#123B66",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -20,5 +14,8 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "theme_color": "#080D18",
+  "background_color": "#080D18",
+  "display": "standalone"
 }

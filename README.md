@@ -1,6 +1,16 @@
 [![gmud CI/CD](https://github.com/maratona-dev/maratona-final/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/maratona-dev/maratona-final/actions/workflows/docker-publish.yml)
 
 
+
+## Usuários padrão
+
+```
+admin / Admin@123  
+gestor / Admin@123
+user / Admin@123
+```
+
+
 ```
 docker volume create gmud-postgres-data
 ```
@@ -30,4 +40,15 @@ CREATE DATABASE gmud;
 
 mvn clean package
 mvn spring-boot:run
+```
+
+# comandos uteis
+```
+mvn verify
+start target\site\jacoco\index.html
+
+mvn test
+
+mvn clean package -DskipTests=true
+
 ```

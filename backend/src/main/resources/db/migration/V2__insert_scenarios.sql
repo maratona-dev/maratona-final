@@ -53,6 +53,14 @@ VALUES
         TRUE
     ),
     (
+        'gestor',
+        'gestor@gmud.local',
+        '$2a$10$r.onnlwQHsdFcNZSOu7ZYOvkc5i9o8MVlpiaU9U6MxCWyon0eXXzK',
+        'System Manager',
+        'Gestor do Sistema',
+        TRUE
+    ),	
+    (
         'user',
         'user@gmud.local',
         '$2a$10$r.onnlwQHsdFcNZSOu7ZYOvkc5i9o8MVlpiaU9U6MxCWyon0eXXzK',
@@ -70,6 +78,8 @@ WHERE
     (u.username = 'admin' AND r.role_name IN ('ROLE_ADMIN', 'ROLE_GESTOR', 'ROLE_USER'))
     OR
     (u.username = 'user' AND r.role_name = 'ROLE_USER')
+    OR
+    (u.username = 'gestor' AND r.role_name = 'ROLE_GESTOR')	
 ON CONFLICT (user_id, role_id) DO NOTHING;
 
 INSERT INTO unidade_negocio (codigo, nome, cidade_uf, centro_custo_padrao, descricao, ativo)
@@ -133,7 +143,7 @@ SELECT u.id, r.id
 FROM app_user u
 CROSS JOIN role r
 WHERE r.role_name = 'ROLE_USER'
-  AND u.username NOT IN ('admin', 'user')
+  AND u.username NOT IN ('admin', 'gestor', 'user')
 ON CONFLICT (user_id, role_id) DO NOTHING;
 
 INSERT INTO user_role (user_id, role_id)
@@ -153,10 +163,8 @@ WITH rel_gestor (colab, gestor) AS (
         ('Fernanda Lima', 'Mariana Ferreira'),
         ('Gabriel Oliveira', 'Ana Silva'),
         ('Juliana Rocha', 'Mariana Ferreira'),
-        ('Rafael Almeida', 'Mariana Ferreira'),
         ('Mariana Ferreira', 'Rafael Almeida'),
         ('Lucas Pereira', 'Rafael Almeida'),
-        ('Marcelo Vieira', 'Rafael Almeida'),
         ('Ricardo Nogueira', 'Marcelo Vieira'),
         ('Felipe Ramos', 'Marcelo Vieira'),
         ('Camila Duarte', 'Marcelo Vieira'),
@@ -211,6 +219,16 @@ SELECT u.id, un.id, v.is_gestor_ug
 FROM vinculo_ug v
 JOIN app_user u ON u.full_name = v.full_name
 JOIN unidade_negocio un ON un.codigo = v.cod_ug
+ON CONFLICT (user_id, unidade_negocio_id) DO NOTHING;
+
+INSERT INTO user_unidade_negocio (user_id, unidade_negocio_id, gestor_unidade)
+SELECT
+    u.id,
+    un.id,
+    TRUE
+FROM app_user u
+CROSS JOIN unidade_negocio un
+WHERE u.username = 'gestor'
 ON CONFLICT (user_id, unidade_negocio_id) DO NOTHING;
 
 WITH vinculo_eq (full_name, cod_eq) AS (
@@ -299,7 +317,12 @@ FROM (
         ('CLI-004', 'CTR-LGT-2026', 'Contrato LogiTrans - Cloud AWS & WMS', 'CC-1301', 'DEDICATED_TEAM', DATE '2026-02-01', DATE '2026-12-31', 1800.00, 155.00, 279000.00),
         ('CLI-005', 'CTR-EDM-2026', 'Contrato EducaMais - Plataforma EAD 3.0', 'CC-1401', 'FIXED_PRICE', DATE '2026-03-01', DATE '2026-12-31', 800.00, 110.00, 88000.00),
         ('CLI-003', 'CTR-SVD-2026', 'Contrato SaudeVida - Prontuario Eletronico', 'CC-1501', 'TIME_MATERIAL', DATE '2026-03-01', DATE '2026-12-31', 1000.00, 145.00, 145000.00),
-        ('CLI-999', 'CTR-INT-2026', 'Contrato Interno - Capacitacao e Governanca', 'CC-9001', 'DEDICATED_TEAM', DATE '2026-01-01', DATE '2026-12-31', 600.00, 85.00, 51000.00)
+        ('CLI-999', 'CTR-INT-2026', 'Contrato Interno - Capacitacao e Governanca', 'CC-9001', 'DEDICATED_TEAM', DATE '2026-01-01', DATE '2026-12-31', 600.00, 85.00, 51000.00),
+        ('CLI-006', 'CTR-DAL-2026', 'Contrato Distribuidora Alfa - ERP e Portal', 'CC-1601', 'TIME_MATERIAL', DATE '2026-01-01', DATE '2026-12-31', 800.00, 125.00, 100000.00),
+        ('CLI-007', 'CTR-VBP-2026', 'Contrato Varejo BomPreço - Checkout e ERP', 'CC-1701', 'TIME_MATERIAL', DATE '2026-01-01', DATE '2026-12-31', 700.00, 120.00, 84000.00),
+        ('CLI-008', 'CTR-LTR-2026', 'Contrato Logística TransRápido - App de Vendas', 'CC-1801', 'DEDICATED_TEAM', DATE '2026-01-01', DATE '2026-12-31', 900.00, 145.00, 130500.00),
+        ('CLI-009', 'CTR-CVP-2026', 'Contrato Clínica VidaPlena - Portal do Cliente', 'CC-1901', 'TIME_MATERIAL', DATE '2026-01-01', DATE '2026-12-31', 600.00, 115.00, 69000.00),
+        ('CLI-010', 'CTR-ALC-2026', 'Contrato Construtora Alicerce - ERP', 'CC-2001', 'FIXED_PRICE', DATE '2026-01-01', DATE '2026-12-31', 500.00, 130.00, 65000.00)
 ) AS v(cli_cod, codigo, nome, centro_custo, modelo_cobranca, data_inicio, data_fim, horas_contratadas, valor_hora, valor_total_orcado)
 JOIN cliente c ON c.codigo = v.cli_cod
 ON CONFLICT (codigo) DO NOTHING;
@@ -339,11 +362,11 @@ FROM (
         ('1', 'EQ-BLU-CORE', 'LogiTrans Transportes Ltda', 'CTR-LGT-2026', 'Rafael Almeida', 'PRJ-1302', 'CC-1302', 'ERP Logístico WMS', 'Eficiência Operacional Logística', 'EM_ANDAMENTO', 'ALTA', 74.00, 52.00, 139500.00, 27.00, TRUE),
         ('1', 'EQ-BLU-CORE', 'EducaMais Educação Ltda', 'CTR-EDM-2026', 'Ana Silva', 'PRJ-1401', 'CC-1401', 'Plataforma EAD 3.0', 'Experiência Digital Educacional', 'EM_ANDAMENTO', 'MEDIA', 79.00, 58.00, 88000.00, 20.00, FALSE),
         ('1', 'EQ-BLU-CORE', 'Interno', 'CTR-INT-2026', 'Ana Silva', 'PRJ-9001', 'CC-9001', 'Interno — Capacitação', 'Capacitação Técnica & Governança', 'EM_ANDAMENTO', 'BAIXA', 75.00, 45.00, 51000.00, 0.00, FALSE),
-        ('1', 'EQ-BLU-CORE', 'Distribuidora Alfa', 'CTR-VRM-2026', 'Ana Souza', 'PRJ-NEXO-01', NULL, 'Nexo ERP + Portal do Cliente', 'Eficiência Operacional & Portal', 'EM_ANDAMENTO', 'ALTA', 84.00, 60.00, 65000.00, 24.00, FALSE),
-        ('1', 'EQ-BLU-CORE', 'Varejo BomPreço', 'CTR-VRM-2026', 'Carlos Lima', 'PRJ-NEXO-02', NULL, 'Checkout e Pagamentos Nexo', 'Crescimento de Receita & Checkout', 'EM_ANDAMENTO', 'ALTA', 81.00, 55.00, 55000.00, 24.00, FALSE),
-        ('1', 'EQ-BLU-CORE', 'Logística TransRápido', 'CTR-LGT-2026', 'Bruno Almeida', 'PRJ-NEXO-03', NULL, 'App Nexo Vendas', 'Mobilidade Comercial', 'EM_ANDAMENTO', 'ALTA', 83.00, 48.00, 60000.00, 25.00, FALSE),
-        ('1', 'EQ-BLU-QA-SUP', 'Clínica VidaPlena', 'CTR-SVD-2026', 'Paula Martins', 'PRJ-NEXO-04', NULL, 'Portal do Cliente Nexo', 'Autoatendimento do Cliente', 'EM_ANDAMENTO', 'MEDIA', 78.00, 40.00, 45000.00, 23.00, FALSE),
-        ('1', 'EQ-BLU-CORE', 'Construtora Alicerce', 'CTR-VRM-2026', 'Fernanda Oliveira', 'PRJ-NEXO-05', NULL, 'Nexo ERP', 'Eficiência Operacional', 'EM_ANDAMENTO', 'MEDIA', 76.00, 42.00, 50000.00, 22.00, FALSE),
+        ('1', 'EQ-BLU-CORE', 'Distribuidora Alfa', 'CTR-DAL-2026', 'Ana Souza', 'PRJ-NEXO-01', NULL, 'Nexo ERP + Portal do Cliente', 'Eficiência Operacional & Portal', 'EM_ANDAMENTO', 'ALTA', 84.00, 60.00, 65000.00, 24.00, FALSE),
+        ('1', 'EQ-BLU-CORE', 'Varejo BomPreço', 'CTR-VBP-2026', 'Carlos Lima', 'PRJ-NEXO-02', NULL, 'Checkout e Pagamentos Nexo', 'Crescimento de Receita & Checkout', 'EM_ANDAMENTO', 'ALTA', 81.00, 55.00, 55000.00, 24.00, FALSE),
+        ('1', 'EQ-BLU-CORE', 'Logística TransRápido', 'CTR-LTR-2026', 'Bruno Almeida', 'PRJ-NEXO-03', NULL, 'App Nexo Vendas', 'Mobilidade Comercial', 'EM_ANDAMENTO', 'ALTA', 83.00, 48.00, 60000.00, 25.00, FALSE),
+        ('1', 'EQ-BLU-QA-SUP', 'Clínica VidaPlena', 'CTR-CVP-2026', 'Paula Martins', 'PRJ-NEXO-04', NULL, 'Portal do Cliente Nexo', 'Autoatendimento do Cliente', 'EM_ANDAMENTO', 'MEDIA', 78.00, 40.00, 45000.00, 23.00, FALSE),
+        ('1', 'EQ-BLU-CORE', 'Construtora Alicerce', 'CTR-ALC-2026', 'Fernanda Oliveira', 'PRJ-NEXO-05', NULL, 'Nexo ERP', 'Eficiência Operacional', 'EM_ANDAMENTO', 'MEDIA', 76.00, 42.00, 50000.00, 22.00, FALSE),
         ('2', 'EQ-SP-PLAT', 'Banco Horizonte S.A.', 'CTR-BHZ-2026', 'Marcelo Vieira', 'PRJ-2101', 'CC-2101', 'App Mobile Banking 2.0 — UG São Paulo', 'Experiência Digital & Cobrança', 'EM_ANDAMENTO', 'ALTA', 88.00, 60.00, 110000.00, 28.00, FALSE),
         ('2', 'EQ-SP-PLAT', 'Banco Horizonte S.A.', 'CTR-BHZ-2026', 'Marcelo Vieira', 'PRJ-2102', 'CC-2102', 'API Pagamentos Pix — UG São Paulo', 'Eficiência Operacional & Pagamentos', 'EM_ANDAMENTO', 'ALTA', 86.00, 54.00, 90000.00, 29.00, FALSE),
         ('2', 'EQ-SP-PLAT', 'VarejoMax Comércio Ltda', 'CTR-VRM-2026', 'Marcelo Vieira', 'PRJ-2103', 'CC-2103', 'E-commerce / Sustentação — UG São Paulo', 'Estabilidade & Confiabilidade', 'EM_ANDAMENTO', 'ALTA', 82.00, 66.00, 85000.00, 25.00, FALSE)
@@ -355,7 +378,7 @@ FROM (
 JOIN unidade_negocio un ON un.codigo = p.cod_ug
 LEFT JOIN equipe eq ON eq.codigo = p.cod_eq AND eq.unidade_negocio_id = un.id
 LEFT JOIN cliente c ON c.nome = p.cli_nome
-LEFT JOIN contrato ctr ON ctr.codigo = p.cod_ctr
+LEFT JOIN contrato ctr ON ctr.codigo = p.cod_ctr AND ctr.cliente_id = c.id
 LEFT JOIN app_user g ON g.full_name = p.gestor_nome
 ON CONFLICT (unidade_negocio_id, codigo) DO NOTHING;
 
@@ -917,7 +940,12 @@ JOIN timesheet ts ON ts.user_id = u.id AND ts.periodo_inicio = DATE '2026-12-01'
 JOIN unidade_negocio un ON un.codigo = i.cod_ug
 JOIN projeto proj ON proj.codigo = i.cod_proj AND proj.unidade_negocio_id = un.id
 LEFT JOIN alocacao_profissional ap ON ap.user_id = u.id AND ap.projeto_id = proj.id AND ap.contrato_id = proj.contrato_id
-JOIN app_user gestor_aprov ON gestor_aprov.username = 'rafael.almeida'
+LEFT JOIN app_user gestor_sys ON gestor_sys.username = 'gestor'
+LEFT JOIN app_user gestor_aprov ON gestor_aprov.id = COALESCE(
+    NULLIF(u.gestor_id, u.id),
+    NULLIF(proj.gestor_id, u.id),
+    gestor_sys.id
+)
 WHERE NOT EXISTS (
     SELECT 1
     FROM timesheet_item ti
