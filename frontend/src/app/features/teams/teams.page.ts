@@ -240,7 +240,8 @@ export class TeamsPage {
 
   protected openCreate(): void {
     this.editing.set(false); this.editingId = null; this.saveError.set('');
-    this.form.reset({ unidadeNegocioId: this.unitFilter() || this.unitContext.selectedUnitId() || '', codigo: '', nome: '', descricao: '', ativo: true });
+    const selectedUnit = this.unitFilter() || (this.unitContext.canViewAllUnits() ? '' : this.unitContext.selectedUnitId());
+    this.form.reset({ unidadeNegocioId: selectedUnit, codigo: '', nome: '', descricao: '', ativo: true });
     this.modalOpen.set(true);
   }
   protected openEdit(team: Equipe): void {

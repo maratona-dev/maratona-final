@@ -3,9 +3,13 @@ import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpParams } from '@angular/common/http';
-import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, Subject, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  AppUser,
+  Cliente,
+  Contrato,
+  Equipe,
   PRIORIDADE_PROJETO_VALUES,
   Projeto,
   ProjetoRequest,
@@ -148,7 +152,13 @@ interface ProjectQuery {
       <form [formGroup]="form" (ngSubmit)="save()" id="projectForm" class="row g-3">
         <div class="col-12 col-md-8"><label for="projectName" class="form-label">Nome *</label><input id="projectName" class="form-control" formControlName="nome" maxlength="200" [class.is-invalid]="invalid('nome')"><div class="invalid-feedback">Informe o nome do projeto.</div></div>
         <div class="col-12 col-md-4"><label for="projectCode" class="form-label">Código *</label><input id="projectCode" class="form-control" formControlName="codigo" maxlength="50" [class.is-invalid]="invalid('codigo')"><div class="invalid-feedback">Informe o código.</div></div>
-        <div class="col-12 col-md-6"><label for="projectUnit" class="form-label">Unidade de negócio *</label><select id="projectUnit" class="form-select" formControlName="unidadeNegocioId" [class.is-invalid]="invalid('unidadeNegocioId')"><option value="">Selecione</option>@for (unit of units(); track unit.id) { <option [value]="unit.id">{{ unit.codigo }} — {{ unit.nome }}</option> }</select><div class="invalid-feedback">Selecione a unidade.</div></div>
+        <div class="col-12 col-md-6"><label for="projectUnit" class="form-label">Unidade de negócio *</label><select id="projectUnit" class="form-select" formControlName="unidadeNegocioId" [class.is-invalid]="invalid('unidadeNegocioId')" (change)="form.controls.equipeId.setValue('')"><option value="">Selecione</option>@for (unit of units(); track unit.id) { <option [value]="unit.id">{{ unit.codigo }} — {{ unit.nome }}</option> }</select><div class="invalid-feedback">Selecione a unidade.</div></div>
+        @if (referencesLoading()) { <div class="col-12"><div class="small text-body-secondary">Carregando op??es relacionadas...</div></div> }
+        @if (referencesError()) { <div class="col-12"><div class="alert alert-warning py-2 mb-0" role="alert">{{ referencesError() }} <button type="button" class="btn btn-link btn-sm p-0 ms-1" (click)="loadProjectReferences()">Tentar novamente</button></div></div> }
+        <div class="col-12 col-md-6"><label for="projectTeam" class="form-label">Equipe</label><select id="projectTeam" class="form-select" formControlName="equipeId"><option value="">Selecione</option>@for (team of teamsForUnit(); track team.id) { <option [value]="team.id">{{ team.codigo }} - {{ team.nome }}</option> }</select></div>
+        <div class="col-12 col-md-6"><label for="projectClient" class="form-label">Cliente</label><select id="projectClient" class="form-select" formControlName="clienteId" (change)="form.controls.contratoId.setValue('')"><option value="">Selecione</option>@for (client of clients(); track client.id) { <option [value]="client.id">{{ client.codigo }} - {{ client.nome }}</option> }</select></div>
+        <div class="col-12 col-md-6"><label for="projectContract" class="form-label">Contrato</label><select id="projectContract" class="form-select" formControlName="contratoId"><option value="">Selecione</option>@for (contract of contractsForClient(); track contract.id) { <option [value]="contract.id">{{ contract.codigo }} - {{ contract.nome }}</option> }</select></div>
+        <div class="col-12 col-md-6"><label for="projectManager" class="form-label">Gestor</label><select id="projectManager" class="form-select" formControlName="gestorId"><option value="">Selecione</option>@for (manager of managers(); track manager.id) { <option [value]="manager.id">{{ manager.fullName }} ({{ manager.username }})</option> }</select></div>
         <div class="col-6 col-md-3"><label for="projectStatus" class="form-label">Status *</label><select id="projectStatus" class="form-select" formControlName="status">@for (status of statuses; track status) { <option [value]="status">{{ statusLabel(status) }}</option> }</select></div>
         <div class="col-6 col-md-3"><label for="projectPriority" class="form-label">Prioridade *</label><select id="projectPriority" class="form-select" formControlName="prioridade">@for (priority of priorities; track priority) { <option [value]="priority">{{ statusLabel(priority) }}</option> }</select></div>
         <div class="col-12"><label for="projectDescription" class="form-label">Descrição</label><textarea id="projectDescription" class="form-control" rows="3" formControlName="descricao"></textarea></div>
@@ -185,6 +195,12 @@ export class ProjectsPage {
   protected readonly priorities = PRIORIDADE_PROJETO_VALUES;
   protected readonly projects = signal<Projeto[]>([]);
   protected readonly units = signal<UnidadeNegocio[]>([]);
+  protected readonly teams = signal<Equipe[]>([]);
+  protected readonly clients = signal<Cliente[]>([]);
+  protected readonly contracts = signal<Contrato[]>([]);
+  protected readonly managers = signal<AppUser[]>([]);
+  protected readonly referencesLoading = signal(false);
+  protected readonly referencesError = signal('');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly deleting = signal(false);
@@ -355,6 +371,7 @@ export class ProjectsPage {
       margemPrevistaPct: '', emRisco: false, dataInicio: '', dataPrevisao: '', dataConclusao: '', ativo: true,
     });
     this.modalOpen.set(true);
+    this.loadProjectReferences();
   }
 
   protected openEdit(project: Projeto): void {
@@ -373,6 +390,45 @@ export class ProjectsPage {
       dataConclusao: project.dataConclusao ?? '', ativo: project.ativo,
     });
     this.modalOpen.set(true);
+    this.loadProjectReferences();
+  }
+
+  protected teamsForUnit(): Equipe[] {
+    const unitId = this.form.controls.unidadeNegocioId.value;
+    return this.teams().filter((team) => !unitId || team.unidadeNegocioId === unitId);
+  }
+
+  protected contractsForClient(): Contrato[] {
+    const clientId = this.form.controls.clienteId.value;
+    return this.contracts().filter((contract) => !clientId || contract.clienteId === clientId);
+  }
+
+  protected loadProjectReferences(): void {
+    this.referencesError.set('');
+    this.referencesLoading.set(true);
+    forkJoin({
+      teams: this.loadReference<Equipe>('equipes'),
+      clients: this.loadReference<Cliente>('clientes'),
+      contracts: this.loadReference<Contrato>('contratos'),
+      managers: this.loadReference<AppUser>('usuarios'),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result) => {
+      this.teams.set(result.teams ?? []);
+      this.clients.set(result.clients ?? []);
+      this.contracts.set(result.contracts ?? []);
+      this.managers.set(result.managers ?? []);
+      this.referencesLoading.set(false);
+      if (!result.teams || !result.clients || !result.contracts || !result.managers) {
+        this.referencesError.set('Algumas opções relacionadas não foram carregadas. Confira sua conexão e tente novamente.');
+      }
+    });
+  }
+
+  private loadReference<T>(resource: string) {
+    const params = new HttpParams().set('page', 0).set('size', 200).set('sort', 'id,asc');
+    return this.http.get<PageResponse<T>>(`${environment.apiBaseUrl}/${resource}`, { params }).pipe(
+      map((raw) => normalizePageResponse<T>(raw, 200).content as T[] | null),
+      catchError(() => of(null as T[] | null)),
+    );
   }
 
   protected closeModal(): void {

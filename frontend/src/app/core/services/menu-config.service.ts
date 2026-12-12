@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { RESOURCE_DEFINITIONS } from '../../features/resource/resource-catalog';
 
 export interface MenuItem {
   id: string;
@@ -48,6 +49,16 @@ const GMUD_MENU_GROUPS: readonly MenuGroup[] = [
       },
     ],
   },
+  ...(['Portfólio', 'Execução', 'Equipes e horas', 'Administração'] as const).map((section) => ({
+    section,
+    items: RESOURCE_DEFINITIONS.filter((resource) => resource.section === section && !['projetos', 'unidades-negocio', 'equipes'].includes(resource.key)).map((resource) => ({
+      id: resource.key,
+      label: resource.label,
+      icon: resource.icon,
+      route: `/cadastros/${resource.key}`,
+      ...(section === 'Administração' ? { requiredRoles: ['ROLE_ADMIN'] as const } : {}),
+    })),
+  })),
 ];
 
 @Injectable({ providedIn: 'root' })

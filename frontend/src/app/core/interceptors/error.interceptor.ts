@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ApiError } from '../models/api-error.model';
 import { UnitContextService } from '../services/unit-context.service';
@@ -20,8 +20,17 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       if (error.status === 401 && !req.url.includes('/auth/')) {
-        unitContext.clear();
-        authService.logout();
+        return from(authService.refreshAccessToken()).pipe(
+          switchMap((refreshed) => {
+            if (refreshed) {
+              return next(req.clone({ setHeaders: { Authorization: `Bearer ${authService.getAccessToken()}` } }));
+            }
+            unitContext.clear();
+            authService.logout();
+            return throwError(() => apiError);
+          }),
+          catchError((refreshError) => throwError(() => refreshError)),
+        );
       } else if (error.status === 403) {
         void router.navigate(['/acesso-negado']);
       }

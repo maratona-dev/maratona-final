@@ -40,6 +40,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/teams/teams.page').then((m) => m.TeamsPage),
         data: { title: 'Grid de Equipes', permissions: ['PROJETO_ESCREVER'] },
       },
+      {
+        path: 'cadastros/:resource',
+        loadComponent: () => import('./features/resource/resource.page').then((m) => m.ResourcePage),
+        data: { title: 'Cadastros' },
+      },
       { path: 'acesso-negado', loadComponent: () => import('./features/access-denied/access-denied.page').then((m) => m.AccessDeniedPage), data: { title: 'Acesso negado' } },
     ],
   },

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UnidadeNegocio, UserUnidadeNegocio } from '../models/gmud.models';
 import { buildQueryParams, normalizePageResponse, PageResponse } from '../models/page.model';
@@ -97,19 +97,24 @@ export class UnitContextService {
       return;
     }
 
-    const linksParams = buildQueryParams({ userId: user.id, page: 0, size: 200 });
-    forkJoin({
-      links: this.http
-        .get<PageResponse<UserUnidadeNegocio>>(`${this.baseUrl}/user-unidades-negocio`, {
-          params: linksParams,
-        })
-        .pipe(map((raw) => normalizePageResponse<UserUnidadeNegocio>(raw, 200).content)),
-      allUnits: this.http
-        .get<PageResponse<UnidadeNegocio>>(`${this.baseUrl}/unidades-negocio`, {
-          params: unitsParams,
-        })
-        .pipe(map((raw) => normalizePageResponse<UnidadeNegocio>(raw, 200).content)),
-    })
+    const userLookupParams = buildQueryParams({ username: user.username, page: 0, size: 5 });
+    this.http
+      .get<PageResponse<{ id: string; username: string }>>(`${this.baseUrl}/usuarios`, { params: userLookupParams })
+      .pipe(
+        map((raw) => normalizePageResponse(raw, 5).content.find((item) => item.username === user.username)?.id ?? ''),
+        switchMap((userId) => {
+          if (!userId) throw new Error('Usuário não localizado.');
+          const linksParams = buildQueryParams({ userId, page: 0, size: 200 });
+          return forkJoin({
+            links: this.http
+              .get<PageResponse<UserUnidadeNegocio>>(`${this.baseUrl}/user-unidades-negocio`, { params: linksParams })
+              .pipe(map((raw) => normalizePageResponse<UserUnidadeNegocio>(raw, 200).content)),
+            allUnits: this.http
+              .get<PageResponse<UnidadeNegocio>>(`${this.baseUrl}/unidades-negocio`, { params: unitsParams })
+              .pipe(map((raw) => normalizePageResponse<UnidadeNegocio>(raw, 200).content)),
+          });
+        }),
+      )
       .pipe(
         catchError(() => {
           this.errorSignal.set('Não foi possível carregar as unidades vinculadas ao usuário.');
